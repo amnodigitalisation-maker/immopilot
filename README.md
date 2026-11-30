@@ -94,3 +94,12 @@ Le format d'import accepte un tableau JSON ou l'objet `{"properties":[...]}`. Po
 - Liens vers ERRIAL/Géorisques, Observatoire ADEME et Géoportail de l'urbanisme. Vérifier manuellement le rattachement de la source à la bonne parcelle et les obligations applicables.
 - **Non livré :** recherche automatique d'une adresse précise, API Géorisques, API ADEME, calcul de temps d'accès et autorisations Airbnb par commune. Les 18 annonces ne disposent pas encore de coordonnées exactes validées ; elles sont présentées dans les secteurs communaux quand leur ville est reconnue.
 - Contrôle réalisé : migration Supabase et syntaxe JavaScript. Le fonctionnement dans le navigateur et la publication Cloudflare restent à valider.
+
+
+## V2.2c — Géolocalisation automatique des annonces
+
+- Fonction Supabase Edge `lambrix-geocode` déployée avec vérification de la session Supabase et RLS. Elle interroge le service de géocodage IGN Géoplateforme via les mentions d'adresse enregistrées dans la fiche (maximum 25 par demande).
+- À la première ouverture de l'onglet Carte des biens, le navigateur authentifié lance le traitement pour les annonces sans coordonnées et actualise la carte. Un bouton « Géolocaliser les annonces automatiquement » permet une nouvelle tentative manuelle.
+- Stockage des coordonnées retournées, du degré de précision, du libellé et de la date, sans convertir une localisation de quartier ou de rue en adresse d'immeuble certifiée. Les communes seules restent des secteurs approximatifs.
+- Pour les 18 biens existants, les champs `address` sont remplis mais les coordonnées ne le sont pas encore tant que le traitement n'a pas été exécuté avec une session connectée. Aucun géocodage de production n'a été testé avec un jeton utilisateur authentifié dans cette livraison.
+- L'accès au service IGN, le chargement du fond Leaflet et le déploiement Cloudflare nécessitent une recette en navigateur ; en cas d'indisponibilité, les anciens cercles communaux restent visibles.
