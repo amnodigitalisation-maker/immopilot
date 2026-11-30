@@ -477,8 +477,8 @@ else if(e.target.id==='acquisitionProjectionForm'){
  const input=Object.fromEntries(['purchase_price','deposit','works','fees','rate','years','rent','occupancy','annual_costs','annual_depreciation'].map(k=>[k,v(k)]));
  if(Object.values(input).some(x=>!Number.isFinite(x)||x<0)||input.rate>30||input.years<=0||input.years>40||input.occupancy>100||input.purchase_price<=0||input.deposit>input.purchase_price+input.works+input.fees){notify('Paramètres d’acquisition invalides');return}
  const principal=Math.max(0,input.purchase_price+input.works+input.fees-input.deposit);
- const interest=principal*input.rate/1200,months=Math.round(input.years*12);
- const monthly=principal>0?(interest===0?principal/months:principal*interest/(1-Math.pow(1+input.rate/1200,-months))):0;
+ const monthlyRate=input.rate/1200,months=Math.round(input.years*12);
+ const monthly=principal>0?(monthlyRate===0?principal/months:principal*monthlyRate/(1-Math.pow(1+monthlyRate,-months))):0;
  projectedAcquisition={input,asset_name:'Acquisition hypothétique',legal_entity:'SCI à confirmer',outstanding_principal:principal,loan_rate_annual:input.rate,loan_remaining_months:months,loan_monthly:monthly,rental_income_monthly:input.rent,occupancy_percent:input.occupancy,nonrecoverable_expenses_annual:input.annual_costs,annual_other_deductible_costs:0,annual_depreciation:input.annual_depreciation};
  render();notify('Comparaison calculée à partir des hypothèses saisies');
 }
