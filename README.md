@@ -1,4 +1,4 @@
-# Lambrix Immo — V2.0b (ingestion sécurisée) — analyse, suivi des annonces et simulations
+# Lambrix Immo — V3.1 — analyse et pilotage immobilier collaboratif
 
 Application web sans installation, adaptée au déploiement Cloudflare Pages et reliée au projet Supabase existant.
 
@@ -113,3 +113,27 @@ Le format d'import accepte un tableau JSON ou l'objet `{"properties":[...]}`. Po
 - **Partage familial par compte :** `public.family_shares` et fonction serveur `lambrix-family-share`. L'utilisateur entre l'e-mail d'un membre qui doit déjà posséder un compte Supabase avec e-mail confirmé ; le serveur retrouve ce compte avec les droits d'administration non exposés au navigateur, puis crée une autorisation de lecture des biens et des données associées et d'ajout de décision. Les droits de modification des biens/actifs ne sont pas accordés aux membres. Révocation par le propriétaire dans « Portefeuille SCI ».
 - **Dossiers :** bouton « Dossier PDF » dans l'analyse détaillée : ouvre une page d'impression contenant les données disponibles, références, risques, décisions et mises en garde. L'utilisateur choisit « Enregistrer au format PDF » dans le dialogue d'impression du navigateur. Les photos ne sont pas dupliquées et aucun montant manquant n'est inventé.
 - **Recette encore nécessaire :** tester réellement avec deux comptes distincts et e-mails confirmés, vérifier la non-modification des fiches partagées, le rendu du dossier dans le navigateur, le déploiement Cloudflare et les paramètres de l'authentification.
+
+
+## V3.1 — projections SCI et chat par bien
+
+### Finances et projections
+
+- `portfolio_assets` comprend quatre champs complémentaires : `loan_rate_annual` (taux nominal annuel en %), `loan_remaining_months`, `annual_depreciation` (amortissement comptable à justifier), `annual_other_deductible_costs`.
+- Tableau de projection annuelle jusqu'à **15 ans** : loyers en fonction de l'occupation, charges, annuités de crédit, intérêts calculés mensuellement, capital restant dû, IS théorique et cash-flow annuel après IS.
+- Si un prêt possède un capital restant dû sans taux, échéance restante ou mensualité cohérente, l'IS et le cash-flow après IS sont volontairement **non calculés** plutôt que fabriqués.
+- Hypothèse d'**IS au taux normal de 25 %** appliquée par prudence au bénéfice positif de l'ensemble projeté ; les conditions du taux réduit de 15 % sur une première tranche de 42 500 € doivent être vérifiées individuellement. Les pertes fiscales reportables, l'éligibilité des amortissements par composants, la fiscalité de plusieurs SCI, le régime mère-fille, les plus-values, la distribution et l'imposition personnelle sont exclus. Les projections restent pédagogiques et ne peuvent pas servir de calcul d'acompte ou de déclaration fiscale.
+- Un formulaire compare les effets d'une **acquisition hypothétique** (prix, apport, frais, travaux, taux, durée, loyer, occupation, charges et amortissement). Son financement est calculé par mensualités constantes ; aucun scénario n'est ajouté au patrimoine réel.
+
+### Chat collaboratif par annonce
+
+- Table `public.property_chat_messages`, liée à un `property_id` et à l'authentification Supabase. Seuls le propriétaire du bien et les comptes explicitement autorisés via `family_shares` peuvent lire et écrire des messages, avec vérification serveur RLS sur chaque opération.
+- Messages limités à 2 000 caractères, horodatés, et conservés sans possibilité de modification ou suppression dans cette version. Le propriétaire peut révoquer un accès familial, ce qui retire aussi l'accès aux messages.
+- Bouton « 💬 Discussion » directement sur chaque carte, et discussion intégrée à la fiche détaillée ; affichage en bulles, actualisation manuelle et abonnement Supabase Realtime à l'arrivée de nouveaux messages. La table est ajoutée à `supabase_realtime`.
+- Les échanges ne sont pas un système de messagerie générale : ils sont isolés **par bien**, sans pièces jointes, notifications par e-mail ou mentions de personnes. Les messages ne sont pas exposés publiquement.
+
+### Validation et restrictions
+
+- Migration Supabase appliquée ; RLS et publication Realtime contrôlées ; fichiers GitHub mis à jour avec vérification syntaxique du JavaScript.
+- **Non confirmé** : publication effective via Cloudflare, fonctionnement authentifié multi-comptes, livraison temps réel en navigateur, comparaison financière de bout en bout avec données réelles.
+- Tester d'abord avec un second compte réellement autorisé dans « Portefeuille SCI » avant toute utilisation familiale effective. Ne pas partager les mots de passe entre personnes.
