@@ -1,4 +1,4 @@
-# ImmoPilot — V1.4 Analyse, sélection et double simulation
+# Lambrix Immo — V1.4 Analyse, sélection et double simulation
 
 Application web sans installation, adaptée au déploiement Cloudflare Pages et reliée au projet Supabase existant.
 
