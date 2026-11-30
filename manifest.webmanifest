@@ -1,1 +1,1 @@
-{"name":"Lambrix Immo","short_name":"Lambrix Immo","start_url":"/","display":"standalone","background_color":"#f4f6f5","theme_color":"#123c40","lang":"fr"}
+{"name":"Lambrix Immo","short_name":"Lambrix","start_url":"/","display":"standalone","background_color":"#f4f6f5","theme_color":"#123c40","lang":"fr","icons":[{"src":"./lambrix-logo.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
