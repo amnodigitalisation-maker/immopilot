@@ -1,4 +1,4 @@
-# Lambrix Immo — V1.4 Analyse, sélection et double simulation
+# Lambrix Immo — V2.0 (socle de veille) — analyse, suivi des annonces et simulations
 
 Application web sans installation, adaptée au déploiement Cloudflare Pages et reliée au projet Supabase existant.
 
@@ -7,6 +7,9 @@ Application web sans installation, adaptée au déploiement Cloudflare Pages et 
 - Analyse rapide : texte de synthèse saisi/importé, points vérifiables dérivés des données et manques signalés. Aucun avantage de marché inventé.
 - Sélection : Découverte → Présélection → Contact agence → Visite → Négociation → Offre → Compromis → Acquisition ou Écarté.
 - Ajout, édition, import JSON et export des biens.
+- Import de veille JSON non destructif : lien individuel requis, dédoublonnage par URL, conservation des notes et des étapes de sélection, mise à jour des prix avec historique.
+- Statuts d'annonce séparés du pipeline d'investissement : À vérifier, Active, Introuvable, Retirée, Vendue. Contrôle manuel avec date de vérification. La disponibilité n'est jamais présumée à partir d'une URL.
+- Synthèse d'import : nouveaux biens, mises à jour, variations de prix, rejets et erreurs.
 - Authentification Supabase et RLS sur les données.
 - Simulateur locatif SCI à l’IS accessible depuis chaque annonce et le menu principal : crédit, coûts, revenus, IS indicatif et cash-flow.
 - Simulateur marchand de biens accessible depuis chaque annonce et le menu principal : coûts, marge, rentabilité nette, rendement annualisé et prix cible de revente.
@@ -25,10 +28,30 @@ Le pilotage patrimonial reste reporté. Les estimations de TVA immobilière et l
 
 ## Limites
 - Les photos ne sont visibles que si une URL utilisable est renseignée et si les droits le permettent.
-- Les annonces ne sont pas collectées automatiquement : l'import de veille reste manuel.
+- L'automatisation intégrale de la collecte et de l'écriture dans Supabase reste à mettre en place. La V2.0 actuelle sécurise l'import, mais celui-ci reste manuel tant qu'un traitement authentifié n'est pas déployé.
+- L'historique des prix se met à jour lors de l'import JSON dans l'interface et de la saisie manuelle ; les écritures externes doivent également écrire dans `price_history`.
+- L'identité des annonces est fondée sur l'URL individuelle canonisée ; si une annonce change d'URL entre portails, un rapprochement supplémentaire par identifiant de source sera nécessaire.
 - La synthèse qualitative provient des notes / de la description d'annonce : il ne s'agit pas d'une IA de vérification du marché.
 - Le rendement indicatif n'est calculé que si un loyer est renseigné.
 - L'état des prix dépend des enregistrements historisés.
 
 ## Fichiers
 `index.html` : interface et style ; `app.js` : comportements ; `config.js` : configuration Supabase ; `exemple-import.json` : exemples fictifs ; `CAHIER_DES_CHARGES.md` : périmètre et critères de recette.
+
+
+## Feuille de route priorisée
+
+| Version | Fonction | Critère de recette |
+| --- | --- | --- |
+| V2.0a — livré dans le code | Statuts d'annonces, import JSON dédoublonné, mises à jour non destructives et variations de prix | Réimporter le même JSON ne crée pas de doublon ; changer uniquement le prix alimente l'historique sans effacer notes ni étape de sélection. |
+| V2.0b — à développer | Collecte quotidienne automatisée, contrôles des liens, photos sous conditions de droits, planification et journal d'ingestion | Les annonces nouvelles entrent dans Supabase sans action manuelle, avec un journal vérifiable et alertes en cas d'échec. Ne pas exposer de clé privilégiée côté navigateur. |
+| V2.1a — à développer | Comparables DVF, estimation de marché et valeur de revente sourcée | Chaque valeur affiche les comparables, leur date, leur proximité et un indicateur de confiance ; aucune valeur fictive. |
+| V2.1b — à développer | Prix d'offre cible et négociation | Prix maximal calculé en SCI à l'IS ou achat-revente, avec scénario défavorable et hypothèses modifiables. |
+| V2.2a — à développer | Budget travaux détaillé et scénarios locatifs (nue, meublée, colocation, Airbnb, étudiant/été) | Simulation par poste, saisonnalité, vacance, charges et fiscalité explicites ; aucun rendement Airbnb présumé. |
+| V2.2b — à développer | Carte interactive et diagnostic des risques | Adresses géocodées avec consentement/qualité, DPE, risques naturels et réglementaires, alertes sourcées. |
+| V3.0a — à développer | Espace collaboratif couple et portefeuille SCI | ACL par portefeuille, invitations et journal des décisions ; consolidation SCI, financement et projections. |
+| V3.0b — à développer | Dossiers d'investissement PDF | Export sourcé avec annonce, comparables, travaux, cash-flow, risques et décisions. |
+
+### Contrat d'import quotidien
+
+Le format d'import accepte un tableau JSON ou l'objet `{"properties":[...]}`. Pour chaque fiche, renseigner au minimum `title`, `city`, `price` et une `source_url` individuelle utilisable (http/https). Une URL de recherche ou liste générique est refusée. Les champs non connus doivent rester absents au lieu d'être inventés. Le champ `listing_status` n'est actualisé que si un `last_checked_at` daté est également fourni. Lorsqu'une URL est déjà présente dans le catalogue, les notes et le statut du pipeline sont préservés.
