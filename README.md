@@ -1,4 +1,4 @@
-# Lambrix Immo — V2.0 (socle de veille) — analyse, suivi des annonces et simulations
+# Lambrix Immo — V2.0b (ingestion sécurisée) — analyse, suivi des annonces et simulations
 
 Application web sans installation, adaptée au déploiement Cloudflare Pages et reliée au projet Supabase existant.
 
@@ -55,3 +55,13 @@ Le pilotage patrimonial reste reporté. Les estimations de TVA immobilière et l
 ### Contrat d'import quotidien
 
 Le format d'import accepte un tableau JSON ou l'objet `{"properties":[...]}`. Pour chaque fiche, renseigner au minimum `title`, `city`, `price` et une `source_url` individuelle utilisable (http/https). Une URL de recherche ou liste générique est refusée. Les champs non connus doivent rester absents au lieu d'être inventés. Le champ `listing_status` n'est actualisé que si un `last_checked_at` daté est également fourni. Lorsqu'une URL est déjà présente dans le catalogue, les notes et le statut du pipeline sont préservés.
+
+
+## V2.0b — ingestion sécurisée opérationnelle côté serveur
+
+- Supabase Edge Function `lambrix-ingest` déployée, code versionné dans `supabase/functions/lambrix-ingest/`. Authentification par JWT Supabase de la session connectée, contrôle du propriétaire via RLS, aucune clé `service_role` exposée.
+- L'import JSON de l'interface appelle `db.functions.invoke('lambrix-ingest')` : dédoublonnage par URL individuelle, mise à jour non destructive, variations de prix historisées, bilan par exécution dans `public.listing_ingestion_runs`.
+- Un journal des cinq dernières exécutions s'affiche dans le catalogue, tandis que dix traitements récents sont récupérés depuis Supabase.
+- La tâche ChatGPT existante `Veille immobilière → Lambrix Immo` (8 h, Europe/Paris) est configurée pour écrire les annonces depuis le connecteur Supabase lorsqu'il est disponible et pour enregistrer son bilan dans `listing_ingestion_runs`. Si le connecteur n'est pas accessible pendant une exécution, la tâche doit indiquer l'échec de l'alimentation et fournir un JSON de repli.
+- **Limite de recette** : les fonctions et la configuration existent, mais le déclenchement quotidien et l'import end-to-end via une session utilisateur n'ont pas encore été observés/validés en production. L'application doit être redéployée via Cloudflare, et le premier traitement planifié doit être contrôlé par comparaison au journal et aux biens réellement écrits.
+- L'état `Active` nécessite une vérification de disponibilité sur la page source ; l'ingestion n'en déduit pas la validité d'une URL seule.
