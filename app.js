@@ -169,7 +169,7 @@ function riskPanel(p){
 }
 function mapPage(){
  const places=items.filter(validCoords),missing=items.filter(p=>!validCoords(p));
- return '<div class="panel"><div class="section-title"><h2>Carte géographique des opportunités</h2><span class="tag">'+places.length+' géolocalisé(s) / '+items.length+'</span></div><p class="notice">Seules les coordonnées enregistrées dans les fiches sont affichées. Les annonces sans adresse précise ne sont pas positionnées arbitrairement au centre de leur commune. Carte indicative OpenStreetMap ; localisation à contrôler.</p><div id="lambrixMap" style="height:480px;max-width:100%;border-radius:12px;background:#dfece6;overflow:hidden" role="region" aria-label="Carte interactive des biens immobiliers"></div></div><div class="panel"><h3>Biens sans coordonnées vérifiées ('+missing.length+')</h3>'+(missing.length?'<div class="results">'+missing.map(p=>'<div class="result"><span>'+esc(p.city)+' · '+esc(p.title)+'</span><button class="btn tiny" data-action="edit" data-id="'+esc(p.id)+'">Compléter l’adresse et les coordonnées</button></div>').join('')+'</div>':'<p class="soft">Toutes les fiches sont géolocalisées.</p>')+'</div>';
+ return '<div class="panel"><div class="section-title"><h2>Carte géographique des opportunités</h2><span class="tag">'+places.length+' géolocalisé(s) / '+items.length+'</span></div><p class="notice">Les fiches avec coordonnées vérifiées sont pointées précisément. Les autres peuvent apparaître sous forme de cercles de secteur communal approximatif, sans localisation exacte. Aucun centre-ville ne vaut une adresse vérifiée. Fond OpenStreetMap.</p><div id="lambrixMap" style="height:480px;max-width:100%;border-radius:12px;background:#dfece6;overflow:hidden" role="region" aria-label="Carte interactive des biens immobiliers"></div></div><div class="panel"><h3>Biens sans coordonnées vérifiées ('+missing.length+')</h3>'+(missing.length?'<div class="results">'+missing.map(p=>'<div class="result"><span>'+esc(p.city)+' · '+esc(p.title)+'</span><button class="btn tiny" data-action="edit" data-id="'+esc(p.id)+'">Compléter l’adresse et les coordonnées</button></div>').join('')+'</div>':'<p class="soft">Toutes les fiches sont géolocalisées.</p>')+'</div>';
 }
 let mapLibPromise=null;
 function prepareMap(){
@@ -180,16 +180,31 @@ function prepareMap(){
   if(view!=='map'||target!==document.getElementById('lambrixMap'))return;
   const map=L.map(target).setView([46.6,-1.2],7);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
-  const pts=[];
-  for(const p of items.filter(validCoords)){
-   const marker=L.marker([num(p.latitude),num(p.longitude)]).addTo(map);
-   const node=document.createElement('div');node.textContent=p.title+' — '+p.city+' — '+money(p.price);
-   const btn=document.createElement('button');btn.className='btn tiny';btn.textContent='Ouvrir la fiche';btn.onclick=()=>{editing=items.find(x=>x.id===p.id);modal='detail';render()};
-   node.appendChild(document.createElement('div'));node.appendChild(btn);marker.bindPopup(node);
-   pts.push([num(p.latitude),num(p.longitude)]);
+  const pts=[], cityCentres={
+   'nantes':[47.2184,-1.5536],'reze':[47.1904,-1.5694],
+   'angers':[47.4784,-0.5632],'la roche sur yon':[46.6715,-1.4268]
+  };
+  const clean=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-’']/g,' ').replace(/\s+/g,' ').trim();
+  const grouped=new Map();
+  for(const p of items){
+   if(validCoords(p)){
+    const pos=[num(p.latitude),num(p.longitude)],marker=L.marker(pos).addTo(map);
+    const node=document.createElement('div');node.textContent=p.title+' — '+p.city+' — '+money(p.price);
+    const btn=document.createElement('button');btn.className='btn tiny';btn.textContent='Ouvrir la fiche';btn.onclick=()=>{editing=items.find(x=>x.id===p.id);modal='detail';render()};
+    node.appendChild(document.createElement('div'));node.appendChild(btn);marker.bindPopup(node);pts.push(pos);
+   }else{
+    const key=clean(p.city),centre=cityCentres[key];
+    if(centre)(grouped.get(key)||grouped.set(key,[]).get(key)).push(p);
+   }
   }
-  if(pts.length>1)map.fitBounds(pts,{padding:[30,30],maxZoom:13});
-  else if(pts.length===1)map.setView(pts[0],13);
+  for(const [city,list] of grouped){
+   const centre=cityCentres[city],circle=L.circle(centre,{radius:1750,color:'#b97724',weight:2,fillOpacity:0.11}).addTo(map);
+   const node=document.createElement('div');node.textContent=list.length+' bien(s) à '+list[0].city+' — secteur communal approximatif, aucune adresse géolocalisée.';
+   const names=document.createElement('div');names.textContent=list.slice(0,5).map(p=>p.title+' ('+money(p.price)+')').join(' ; ');
+   node.appendChild(names);circle.bindPopup(node);pts.push(centre);
+  }
+  if(pts.length>1)map.fitBounds(pts,{padding:[30,30],maxZoom:12});
+  else if(pts.length===1)map.setView(pts[0],12);
   setTimeout(()=>{if(target.isConnected)map.invalidateSize()},150);
  }).catch(()=>{if(target.isConnected)target.textContent='Carte indisponible : vérifiez la connexion Internet ou le chargement de Leaflet.'});
 }
