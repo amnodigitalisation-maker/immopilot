@@ -69,8 +69,8 @@ function propertyScores(p){
   flipParts=[['Marge nette simplifiée',margin,30],['Décote constatée',discount,25],['Valorisation travaux et revente',potential,20],['Liquidité du marché (comparables)',liquidity,15],['Risques opérationnels documentés',risk,10]];
   flip=Math.round(flipParts.reduce((a,x)=>a+(x[1]||0),0));
   const saleNet=num(p.resale_estimate)*0.95;
-  const base=(saleNet-5000-1.25*num(p.works_budget));
-  const candidate=(base)/(1.08+0.2*1.08/0.75);
+  const costMax=saleNet/(1+0.20/0.75);
+  const candidate=(costMax-num(p.works_budget)-5000)/1.08;
   targetFlip=Number.isFinite(candidate)&&candidate>0?Math.round(candidate/100)*100:null;
  }
  return {loc,flip,reliability:rel.value,relParts:rel.parts,locParts,flipParts,targetLoc,targetFlip,cashflow:rental?.cf??null};
