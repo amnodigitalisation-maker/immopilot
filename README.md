@@ -48,7 +48,7 @@ Le pilotage patrimonial reste reporté. Les estimations de TVA immobilière et l
 | V2.1a — socle livré dans le code | Saisie de ventes comparables sourcées, médiane de marché et fourchette de valeurs | Au moins trois références récentes (moins de 3 ans), même commune/type, surface ±40 %. La saisie est manuelle ; aucune transaction DVF n’est encore importée automatiquement. |
 | V2.1b — amorcé | Prix d'offre cible et négociation | Offres maximales locative et marchand de biens affichées depuis les formules existantes, avec écart au prix affiché ; enrichissement par scénarios à développer. |
 | V2.2a — premier lot livré dans le code | Budget travaux détaillé et scénarios locatifs (nue, meublée, colocation, courte durée, étudiant/été) | Postes travaux chiffrés avec provision 10 % et confirmation avant report ; comparaison de revenus ajustés par occupation, charges, gestion et cash-flow simplifié SCI IS. Saisonnalité mensuelle et fiscalité détaillée restent à développer. |
-| V2.2b — à développer | Carte interactive et diagnostic des risques | Adresses géocodées avec consentement/qualité, DPE, risques naturels et réglementaires, alertes sourcées. |
+| V2.2b — premier lot livré dans le code | Carte interactive et diagnostic des risques | Coordonnées précises saisies manuellement ; secteurs communaux approximatifs pour Nantes, Rezé, Angers, La Roche-sur-Yon ; 5 catégories de risques documentables avec lien source et date. Géocodage de masse et APIs risques restent à développer. |
 | V3.0a — à développer | Espace collaboratif couple et portefeuille SCI | ACL par portefeuille, invitations et journal des décisions ; consolidation SCI, financement et projections. |
 | V3.0b — à développer | Dossiers d'investissement PDF | Export sourcé avec annonce, comparables, travaux, cash-flow, risques et décisions. |
 
@@ -84,3 +84,13 @@ Le format d'import accepte un tableau JSON ou l'objet `{"properties":[...]}`. Po
 - Le tableau compare le chiffre d'affaires encaissé, les dépenses prévisionnelles et le **cash-flow mensuel indicatif** avec financement de référence. Les hypothèses doivent être saisies et sourcées par l'utilisateur : l'application n'invente pas la fréquentation Airbnb ni la demande étudiante.
 - Le modèle SCI IS utilise les hypothèses pédagogiques de financement ; il ne constitue pas un calcul comptable ou fiscal validé. Pour la location saisonnière, vérifier notamment autorisation de courte durée, copropriété, CFE, taxes de séjour, frais de ménage, commission des plateformes et éventuelles obligations de TVA. Un véritable modèle mensuel saisonnier et les régimes fiscaux différenciés restent à construire.
 - Ce lot est vérifié au niveau syntaxe JavaScript et schéma Supabase ; le déploiement Cloudflare et les tests réels en navigateur avec un compte authentifié restent à confirmer.
+
+
+## V2.2b — Carte et contrôles réglementaires (premier lot)
+
+- Onglet **Carte des biens** : Leaflet / OpenStreetMap ; marqueurs exacts uniquement lorsqu'une latitude ET une longitude sont renseignées, secteurs communaux représentés par de grands cercles distincts pour Nantes, Rezé, Angers et La Roche-sur-Yon. Les cercles approximatifs ne sont pas les adresses des biens et ne sont pas enregistrés comme coordonnées réelles.
+- Champs latitude / longitude et niveau de précision dans les fiches ; la saisie est contrôlée pour imposer les coordonnées par paire et respecter les bornes géographiques.
+- **Diagnostic des risques** : table `public.property_risk_reviews`, sécurisée par propriétaire, et cinq catégories (naturel/technologique, DPE, urbanisme, copropriété, location courte durée). Chaque constat documente état, justificatif et date. La déclaration « conforme selon justificatif » requiert une URL de preuve ; ce contrôle n'équivaut pas à une vérification automatique.
+- Liens vers ERRIAL/Géorisques, Observatoire ADEME et Géoportail de l'urbanisme. Vérifier manuellement le rattachement de la source à la bonne parcelle et les obligations applicables.
+- **Non livré :** recherche automatique d'une adresse précise, API Géorisques, API ADEME, calcul de temps d'accès et autorisations Airbnb par commune. Les 18 annonces ne disposent pas encore de coordonnées exactes validées ; elles sont présentées dans les secteurs communaux quand leur ville est reconnue.
+- Contrôle réalisé : migration Supabase et syntaxe JavaScript. Le fonctionnement dans le navigateur et la publication Cloudflare restent à valider.
