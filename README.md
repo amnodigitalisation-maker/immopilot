@@ -45,8 +45,8 @@ Le pilotage patrimonial reste reporté. Les estimations de TVA immobilière et l
 | --- | --- | --- |
 | V2.0a — livré dans le code | Statuts d'annonces, import JSON dédoublonné, mises à jour non destructives et variations de prix | Réimporter le même JSON ne crée pas de doublon ; changer uniquement le prix alimente l'historique sans effacer notes ni étape de sélection. |
 | V2.0b — à développer | Collecte quotidienne automatisée, contrôles des liens, photos sous conditions de droits, planification et journal d'ingestion | Les annonces nouvelles entrent dans Supabase sans action manuelle, avec un journal vérifiable et alertes en cas d'échec. Ne pas exposer de clé privilégiée côté navigateur. |
-| V2.1a — à développer | Comparables DVF, estimation de marché et valeur de revente sourcée | Chaque valeur affiche les comparables, leur date, leur proximité et un indicateur de confiance ; aucune valeur fictive. |
-| V2.1b — à développer | Prix d'offre cible et négociation | Prix maximal calculé en SCI à l'IS ou achat-revente, avec scénario défavorable et hypothèses modifiables. |
+| V2.1a — socle livré dans le code | Saisie de ventes comparables sourcées, médiane de marché et fourchette de valeurs | Au moins trois références récentes (moins de 3 ans), même commune/type, surface ±40 %. La saisie est manuelle ; aucune transaction DVF n’est encore importée automatiquement. |
+| V2.1b — amorcé | Prix d'offre cible et négociation | Offres maximales locative et marchand de biens affichées depuis les formules existantes, avec écart au prix affiché ; enrichissement par scénarios à développer. |
 | V2.2a — à développer | Budget travaux détaillé et scénarios locatifs (nue, meublée, colocation, Airbnb, étudiant/été) | Simulation par poste, saisonnalité, vacance, charges et fiscalité explicites ; aucun rendement Airbnb présumé. |
 | V2.2b — à développer | Carte interactive et diagnostic des risques | Adresses géocodées avec consentement/qualité, DPE, risques naturels et réglementaires, alertes sourcées. |
 | V3.0a — à développer | Espace collaboratif couple et portefeuille SCI | ACL par portefeuille, invitations et journal des décisions ; consolidation SCI, financement et projections. |
@@ -65,3 +65,13 @@ Le format d'import accepte un tableau JSON ou l'objet `{"properties":[...]}`. Po
 - La tâche ChatGPT existante `Veille immobilière → Lambrix Immo` (8 h, Europe/Paris) est configurée pour écrire les annonces depuis le connecteur Supabase lorsqu'il est disponible et pour enregistrer son bilan dans `listing_ingestion_runs`. Si le connecteur n'est pas accessible pendant une exécution, la tâche doit indiquer l'échec de l'alimentation et fournir un JSON de repli.
 - **Limite de recette** : les fonctions et la configuration existent, mais le déclenchement quotidien et l'import end-to-end via une session utilisateur n'ont pas encore été observés/validés en production. L'application doit être redéployée via Cloudflare, et le premier traitement planifié doit être contrôlé par comparaison au journal et aux biens réellement écrits.
 - L'état `Active` nécessite une vérification de disponibilité sur la page source ; l'ingestion n'en déduit pas la validité d'une URL seule.
+
+
+## V2.1 — comparables et prix d'offre (premier lot)
+
+- Table `public.property_comparables` : une vente par bien, date, prix, surface, commune, type, quartier, source et URL source. RLS par propriétaire.
+- Dans « Analyse détaillée » : ajouter, consulter et retirer les références. Lien vers l'explorateur officiel DVF : https://explore.data.gouv.fr/fr/immobilier.
+- Une estimation indicative n'est calculée qu'à partir d'au moins **3 ventes récentes** (moins de trois ans, même commune et type, surface de ±40 %). La médiane donne un point de référence et l'intervalle interquartile mesure une dispersion partielle, sans garantie statistique.
+- Le bouton « Reporter la médiane » renseigne `market_price_sqm` et garde la liste des sources. Il **ne renseigne pas** automatiquement `resale_estimate` : la valeur de revente après travaux exige encore des ajustements explicites.
+- La négociation distingue le plafond de prix compatible avec un cash-flow locatif ≥ 0 de celui permettant une marge nette simplifiée de 20 % du coût d'achat-revente. Il ne faut pas prendre ces plafonds pour des valeurs de marché prouvées.
+- **Restent à réaliser :** ingestion automatique et correspondance géolocalisée des transactions officielles DVF, contrôle des ventes multi-lots et des dates, prise en compte qualitative de l'état des biens, bande de confiance et scénarios de marché stressés. Le déploiement Cloudflare et les tests en navigateur doivent être vérifiés séparément de la publication GitHub.
