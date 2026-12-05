@@ -483,7 +483,7 @@ function modalHTML(){const p=editing||{},i=p.images||[],t=editing?'Modifier une 
 function renderLogin(){const current=$('#app');current.className='';current.innerHTML=`<div class="login"><div class="login-panel"><div class="eyebrow">Investissement immobilier</div><div class="login-brand"><img src="./lambrix-logo.svg" class="login-brand-mark" alt="Logo Lambrix Immo"><h1>Lambrix Immo</h1></div><p class="subtitle">Votre espace de veille et d'analyse patrimoniale sécurisé.</p><div class="hintbox">Connexion par e-mail avec Supabase Auth. Si vous n'avez pas encore de compte, créez-en un ci-dessous.</div><form id="authForm"><label class="field">Adresse e-mail<input required type="email" name="email" autocomplete="email" placeholder="vous@exemple.fr"></label><label class="field">Mot de passe<input required minlength="8" type="password" name="password" autocomplete="current-password" placeholder="8 caractères minimum"></label><button class="btn primary" type="submit">Se connecter</button></form><button class="btn" type="button" data-action="signup" style="margin-top:10px;width:100%">Créer mon accès</button><div id="signupFeedback" role="status" aria-live="polite" style="display:none;margin-top:12px;padding:12px;border-radius:8px;background:#fff2e1;color:#6b4512;font-size:13px;line-height:1.55"></div><p class="footer-note">Ne jamais communiquer votre mot de passe à un tiers. Un e-mail de confirmation peut être demandé selon les réglages du projet.</p></div></div>`}
 async function load(){
  loading=true;
- const [pr,hr,ir,cr,wr,rr,risk,assets,decisions,shares,bank,criteria]=await Promise.all([
+ const [pr,hr,ir,cr,wr,rr,risk,assets,decisions,shares,bank]=await Promise.all([
   db.from('properties').select('*').order('first_seen',{ascending:false}).limit(1000),
   db.from('price_history').select('property_id,price,recorded_at').order('recorded_at',{ascending:true}).limit(5000),
   db.from('listing_ingestion_runs').select('id,source,status,created_at,total,created_count,updated_count,price_changes,rejected_count,failed_count').order('created_at',{ascending:false}).limit(10),
@@ -494,8 +494,7 @@ async function load(){
  db.from('portfolio_assets').select('*').order('created_at',{ascending:false}).limit(500),
  db.from('property_decision_log').select('*').order('created_at',{ascending:false}).limit(3000),
  db.from('family_shares').select('owner_id,member_id,created_at').limit(50),
- db.from('bank_financing_dossiers').select('*').limit(1000),
- db.from('daily_search_criteria').select('extra_prompt,enabled,updated_at').eq('owner_id',workspaceOwner()).maybeSingle()
+ db.from('bank_financing_dossiers').select('*').limit(1000)
  ]);
  loading=false;
  if(pr.error)notify('Erreur de chargement : '+pr.error.message);else{items=pr.data||[];if(modal==='detail'&&editing?.id)editing=items.find(x=>x.id===editing.id)||editing;}
@@ -505,7 +504,7 @@ async function load(){
  workItems={};if(!wr.error)for(const w of wr.data||[])(workItems[w.property_id]??=[]).push(w);else notify('Postes travaux indisponibles : '+wr.error.message);
  rentalScenarios={};if(!rr.error)for(const r of rr.data||[])(rentalScenarios[r.property_id]??=[]).push(r);else notify('Stratégies locatives indisponibles : '+rr.error.message);
  riskReviews={};if(!risk.error)for(const v of risk.data||[])(riskReviews[v.property_id]??=[]).push(v);else notify('Diagnostics indisponibles : '+risk.error.message);
-portfolioAssets=assets.error?[]:assets.data||[];familyShares=shares.error?[]:shares.data||[];if(!criteria.error&&criteria.data)dailySearchCriteria=criteria.data;else if(criteria.error)notify('Critères de veille indisponibles : '+criteria.error.message);bankDossiers={};if(!bank.error)for(const d of bank.data||[])bankDossiers[d.property_id]=d;else notify('Dossiers bancaires indisponibles : '+bank.error.message);decisionLogs={};if(!decisions.error)for(const d of decisions.data||[])(decisionLogs[d.property_id]??=[]).push(d);
+portfolioAssets=assets.error?[]:assets.data||[];familyShares=shares.error?[]:shares.data||[];const criteria=await db.from('daily_search_criteria').select('extra_prompt,enabled,updated_at').eq('owner_id',workspaceOwner()).maybeSingle();if(!criteria.error&&criteria.data)dailySearchCriteria=criteria.data;else if(criteria.error)notify('Critères de veille indisponibles : '+criteria.error.message);bankDossiers={};if(!bank.error)for(const d of bank.data||[])bankDossiers[d.property_id]=d;else notify('Dossiers bancaires indisponibles : '+bank.error.message);decisionLogs={};if(!decisions.error)for(const d of decisions.data||[])(decisionLogs[d.property_id]??=[]).push(d);
  render();
 }
 function formData(form){const data={};form.querySelectorAll('[data-f]').forEach(x=>{let v=x.value.trim();if(['price','area','rent_monthly','works_budget','expenses_annual','market_price_sqm','resale_estimate','latitude','longitude'].includes(x.dataset.f))v=num(v);if(['latitude','longitude'].includes(x.dataset.f)&&x.value.trim()==='')v=null;if(x.dataset.f==='score')v=v===''?null:Math.max(0,Math.min(100,num(v)));if(x.dataset.f==='photos'){data.images=v.split('\n').map(s=>s.trim()).filter(x=>/^https:\/\//.test(x));return}data[x.dataset.f]=v});return data}
